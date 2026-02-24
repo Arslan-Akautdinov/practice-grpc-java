@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+
+package com.spabl.app.students;
+
+import "messages.proto";
+
+service StudentService {
+  rpc create(Student) returns (Student);
+  rpc select(StudentId) returns (Student);
+}
+
+message StudentId {
+  int32 studentId = 1;
+}
