@@ -1,4 +1,4 @@
-package com.spabl.app;
+package com.spabl.app.transport.grpc.student;
 
 import com.spabl.app.students.Messages;
 import io.grpc.Status;

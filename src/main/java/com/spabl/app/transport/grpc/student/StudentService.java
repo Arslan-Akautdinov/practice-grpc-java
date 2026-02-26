@@ -1,40 +1,31 @@
-package com.spabl.app;
+package com.spabl.app.transport.grpc.student;
 
+import com.spabl.app.respository.StudentsStorage;
 import com.spabl.app.students.Messages;
 import com.spabl.app.students.StudentServiceGrpc;
 import com.spabl.app.students.StudentServiceOuterClass;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
-import java.util.Map;
 
+@Component
 public class StudentService extends StudentServiceGrpc.StudentServiceImplBase {
 
-    Map<Integer, Messages.Student> students = new HashMap<>();
+    private final StudentsStorage studentsStorage;
+
+    @Autowired
+    public StudentService(StudentsStorage studentsStorage) {
+        this.studentsStorage = studentsStorage;
+    }
 
     @Override
     public void create(
             Messages.Student request,
             StreamObserver<Messages.Student> responseObserver
     ) {
-        final int nextId;
-        if (students.isEmpty()) {
-            nextId = 1;
-        } else {
-            nextId = students
-                    .keySet()
-                    .stream()
-                    .mapToInt(k -> k)
-                    .max()
-                    .getAsInt() + 1;
-        }
-
-        var studentWithId = request.toBuilder().setId(nextId).build();
-
-        students.put(nextId, studentWithId);
-
-        responseObserver.onNext(studentWithId);
+        responseObserver.onNext(studentsStorage.save(request));
         responseObserver.onCompleted();
     }
 
@@ -45,7 +36,7 @@ public class StudentService extends StudentServiceGrpc.StudentServiceImplBase {
     ) {
         var studentId = request.getStudentId();
 
-        if (!students.containsKey(studentId)) {
+        if (!studentsStorage.containsKey(studentId)) {
             var ex = Status
                     .NOT_FOUND
                     .withDescription("Student not found by id " + studentId)
@@ -54,7 +45,7 @@ public class StudentService extends StudentServiceGrpc.StudentServiceImplBase {
             return;
         }
 
-        var student = students.get(request.getStudentId());
+        var student = studentsStorage.get(request.getStudentId());
         responseObserver.onNext(student);
         responseObserver.onCompleted();
     }
